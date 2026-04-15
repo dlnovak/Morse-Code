@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Morse Code Trainer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=DM+Sans:wght@300;400;500&display=swap');
+:root{
+  --bg:#0b0f17;--surface:#141b27;--surface2:#1d2840;--surface3:#253355;
+  --accent:#00c8f0;--accent2:#f07840;--green:#30d870;--red:#f04050;
+  --text:#ccdae8;--dim:#5a7898;--border:rgba(0,200,240,0.12);
+  --dot:#00c8f0;--dash:#f07840;--glow:0 0 14px rgba(0,200,240,0.35);--r:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,200,240,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,200,240,0.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;}
+.app{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:20px 16px 60px;}
+header{text-align:center;margin-bottom:28px;}
+header h1{font-family:'Share Tech Mono',monospace;font-size:clamp(1.4rem,4vw,2.2rem);color:var(--accent);letter-spacing:.18em;text-shadow:var(--glow);}
+header p{font-size:.78rem;color:var(--dim);margin-top:5px;letter-spacing:.1em;}
+.tabs{display:flex;gap:3px;background:var(--surface);border-radius:10px;padding:4px;margin-bottom:22px;border:1px solid var(--border);}
+.tab{flex:1;padding:9px 4px;background:transparent;border:none;color:var(--dim);font-family:'Share Tech Mono',monospace;font-size:.7rem;letter-spacing:.07em;cursor:pointer;border-radius:7px;transition:all .2s;}
+.tab.active{background:var(--surface2);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(0,200,240,0.2);}
+.tab:hover:not(.active){color:var(--text);}
+.panel{display:none;}
+.panel.active{display:block;}
+.slabel{font-family:'Share Tech Mono',monospace;font-size:.67rem;letter-spacing:.14em;color:var(--dim);margin:18px 0 9px;}
+.d{color:var(--dot);}
+.h{color:var(--dash);}
+
+/* LEARN */
+.learn-top{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+@media(max-width:560px){.learn-top{grid-template-columns:1fr;}}
+.big-display{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;text-align:center;}
+.big-char{font-family:'Share Tech Mono',monospace;font-size:5rem;color:var(--accent);text-shadow:var(--glow);line-height:1;margin-bottom:10px;}
+.big-morse{font-family:'Share Tech Mono',monospace;font-size:1.8rem;letter-spacing:.22em;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;min-height:2.2rem;}
+.big-name{font-size:.68rem;color:var(--dim);letter-spacing:.12em;margin-top:8px;font-family:'Share Tech Mono',monospace;}
+.signal-bar{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;margin-top:14px;}
+.signal-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .08s;}
+.sym-pips{display:flex;justify-content:center;gap:8px;margin-top:10px;min-height:16px;}
+.pip{width:10px;height:10px;border-radius:50%;background:var(--dot);opacity:.2;transition:opacity .08s;}
+.pip.dash-pip{width:24px;border-radius:3px;background:var(--dash);}
+.pip.lit{opacity:1;}
+.learn-controls{display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;}
+.play-btn{width:100%;padding:12px;background:var(--surface2);border:1px solid rgba(0,200,240,0.3);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:.82rem;letter-spacing:.1em;border-radius:6px;cursor:pointer;transition:all .18s;}
+.play-btn:hover{background:rgba(0,200,240,0.12);}
+.speed-row{display:flex;align-items:center;gap:10px;}
+.speed-row label{font-size:.72rem;color:var(--dim);font-family:'Share Tech Mono',monospace;white-space:nowrap;}
+input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer;}
+.speed-val{font-size:.72rem;font-family:'Share Tech Mono',monospace;color:var(--accent);min-width:38px;text-align:right;}
+.alpha-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;}
+.lcard{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 4px;text-align:center;cursor:pointer;transition:all .15s;}
+.lcard:hover{border-color:rgba(0,200,240,0.45);transform:translateY(-1px);}
+.lcard.sel{border-color:var(--accent);background:var(--surface2);}
+.lcard .lch{font-family:'Share Tech Mono',monospace;font-size:1.1rem;color:var(--accent);display:block;margin-bottom:3px;}
+.lcard .lm{font-family:'Share Tech Mono',monospace;font-size:.78rem;display:flex;justify-content:center;gap:2px;}
+
+/* QUIZ */
+.quiz-top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+.quiz-modes{display:flex;gap:4px;flex-wrap:wrap;}
+.qmode-btn{background:var(--surface2);border:1px solid var(--border);color:var(--dim);font-family:'Share Tech Mono',monospace;font-size:.68rem;padding:6px 10px;border-radius:5px;cursor:pointer;transition:all .15s;letter-spacing:.05em;}
+.qmode-btn.active{color:var(--accent);border-color:rgba(0,200,240,0.4);}
+.score-info{font-family:'Share Tech Mono',monospace;font-size:.75rem;color:var(--dim);}
+.score-info span{color:var(--accent);}
+.streak-bar{display:flex;gap:3px;margin-bottom:14px;}
+.spip{flex:1;height:3px;background:var(--surface2);border-radius:2px;transition:all .25s;}
+.spip.hit{background:var(--green);}
+.spip.miss{background:var(--red);}
+.quiz-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px;text-align:center;margin-bottom:14px;}
+.q-prompt{font-family:'Share Tech Mono',monospace;font-size:.7rem;color:var(--dim);letter-spacing:.1em;margin-bottom:14px;}
+.q-char{font-family:'Share Tech Mono',monospace;font-size:4.5rem;color:var(--accent);text-shadow:var(--glow);line-height:1;margin-bottom:8px;}
+.q-morse{font-family:'Share Tech Mono',monospace;font-size:1.8rem;letter-spacing:.2em;min-height:2.5rem;display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.q-play{background:transparent;border:1px solid var(--border);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:.72rem;padding:6px 14px;border-radius:5px;cursor:pointer;margin-bottom:14px;}
+.q-play:hover{background:rgba(0,200,240,0.08);}
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:500px;margin:0 auto;}
+.opt-btn{background:var(--surface2);border:1px solid rgba(255,255,255,0.07);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:1rem;padding:16px 8px;border-radius:7px;cursor:pointer;transition:all .15s;line-height:1.3;}
+.opt-btn:hover:not(:disabled){border-color:rgba(0,200,240,0.4);color:var(--accent);}
+.opt-btn.correct{background:rgba(48,216,112,.12);border-color:var(--green);color:var(--green);}
+.opt-btn.wrong{background:rgba(240,64,80,.1);border-color:var(--red);color:var(--red);}
+.opt-btn:disabled{cursor:default;}
+.q-feedback{font-family:'Share Tech Mono',monospace;font-size:.95rem;margin-top:14px;min-height:1.3rem;letter-spacing:.08em;}
+.q-feedback.good{color:var(--green);}
+.q-feedback.bad{color:var(--red);}
+.q-text-input{width:100%;max-width:400px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:1.2rem;padding:12px 16px;border-radius:6px;text-align:center;letter-spacing:.12em;outline:none;}
+.q-text-input:focus{border-color:rgba(0,200,240,0.5);}
+.q-bottom{display:flex;justify-content:flex-end;margin-top:4px;}
+.next-btn{background:var(--surface2);border:1px solid rgba(0,200,240,0.3);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:.8rem;padding:10px 20px;border-radius:6px;cursor:pointer;letter-spacing:.08em;transition:all .15s;}
+.next-btn:hover{background:rgba(0,200,240,0.1);}
+
+/* KEY */
+.key-sentence{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;font-family:'Share Tech Mono',monospace;font-size:.88rem;letter-spacing:.12em;min-height:44px;margin-bottom:12px;word-break:break-all;}
+.key-display{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+@media(max-width:540px){.key-display{grid-template-columns:1fr;}}
+.key-output{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;min-height:90px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;}
+.key-help{font-size:.68rem;color:var(--dim);font-family:'Share Tech Mono',monospace;letter-spacing:.08em;}
+.key-morse-live{font-family:'Share Tech Mono',monospace;font-size:1.5rem;letter-spacing:.12em;min-height:2rem;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;}
+.key-decoded{font-family:'Share Tech Mono',monospace;font-size:1.8rem;color:var(--accent);text-shadow:var(--glow);letter-spacing:.2em;min-height:2.2rem;word-break:break-all;}
+.key-btn{width:100%;min-height:90px;background:var(--surface2);border:2px solid rgba(0,200,240,0.3);border-radius:var(--r);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:.82rem;letter-spacing:.1em;cursor:pointer;transition:all .1s;user-select:none;-webkit-user-select:none;}
+.key-btn.pressed{background:rgba(0,200,240,0.18);border-color:var(--accent);box-shadow:var(--glow);}
+.key-controls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center;}
+.kctrl{background:var(--surface2);border:1px solid var(--border);color:var(--dim);font-family:'Share Tech Mono',monospace;font-size:.7rem;padding:7px 12px;border-radius:5px;cursor:pointer;transition:all .15s;letter-spacing:.05em;}
+.kctrl:hover{color:var(--text);}
+.kctrl.on{color:var(--accent);border-color:rgba(0,200,240,0.4);}
+
+/* DECODE */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+@media(max-width:540px){.two-col{grid-template-columns:1fr;}}
+textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:.88rem;padding:10px 12px;border-radius:6px;resize:vertical;min-height:100px;outline:none;letter-spacing:.1em;}
+textarea:focus{border-color:rgba(0,200,240,0.4);}
+.decode-out{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:12px;font-family:'Share Tech Mono',monospace;font-size:.95rem;color:var(--accent);letter-spacing:.12em;min-height:100px;word-break:break-word;line-height:1.7;}
+.sub-label{font-size:.68rem;color:var(--dim);font-family:'Share Tech Mono',monospace;letter-spacing:.1em;margin-bottom:6px;}
+
+/* REF */
+.ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.ref-row{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:7px 12px;gap:12px;cursor:pointer;transition:all .13s;}
+.ref-row:hover{border-color:rgba(0,200,240,0.35);background:var(--surface2);}
+.ref-let{font-family:'Share Tech Mono',monospace;font-size:1rem;color:var(--accent);width:18px;flex-shrink:0;}
+.ref-morse{font-family:'Share Tech Mono',monospace;font-size:.84rem;color:var(--text);letter-spacing:.12em;display:flex;gap:2px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>· — · &nbsp; MORSE &nbsp; — · —</h1>
+  <p>SIGNAL TRAINING SYSTEM</p>
+</header>
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('learn',this)">LEARN</button>
+  <button class="tab" onclick="switchTab('quiz',this)">QUIZ</button>
+  <button class="tab" onclick="switchTab('key',this)">KEY</button>
+  <button class="tab" onclick="switchTab('decode',this)">DECODE</button>
+  <button class="tab" onclick="switchTab('reference',this)">REF</button>
+</div>
+
+<!-- LEARN -->
+<div class="panel active" id="panel-learn">
+  <div class="learn-top">
+    <div class="big-display">
+      <div class="big-char" id="bigChar">A</div>
+      <div class="big-morse" id="bigMorse"></div>
+      <div class="big-name" id="bigName">ALPHA</div>
+      <div class="sym-pips" id="symPips"></div>
+      <div class="signal-bar"><div class="signal-fill" id="sigFill"></div></div>
+    </div>
+    <div class="learn-controls">
+      <button class="play-btn" onclick="playSelected()">▶ TRANSMIT</button>
+      <div class="speed-row">
+        <label>SPEED</label>
+        <input type="range" min="30" max="180" value="80" id="speedSlider" oninput="updateSpeed(this.value)" step="5">
+        <span class="speed-val" id="speedVal">80ms</span>
+      </div>
+      <div>
+        <div class="slabel" style="margin:0 0 6px">// PHONETIC</div>
+        <div style="font-size:.76rem;color:var(--dim);line-height:1.8;font-family:'Share Tech Mono',monospace;" id="phoneticList"></div>
+      </div>
+    </div>
+  </div>
+  <div class="slabel">// LETTERS</div>
+  <div class="alpha-grid" id="alphaGrid"></div>
+  <div class="slabel">// NUMBERS</div>
+  <div class="alpha-grid" id="numGrid"></div>
+</div>
+
+<!-- QUIZ -->
+<div class="panel" id="panel-quiz">
+  <div class="quiz-top-bar">
+    <div class="quiz-modes">
+      <button class="qmode-btn active" onclick="setQMode('m2l',this)">MORSE→LETTER</button>
+      <button class="qmode-btn" onclick="setQMode('l2m',this)">LETTER→MORSE</button>
+      <button class="qmode-btn" onclick="setQMode('hear',this)">HEAR→LETTER</button>
+      <button class="qmode-btn" onclick="setQMode('word',this)">WORD DECODE</button>
+    </div>
+    <div class="score-info"><span id="qCorrect">0</span> / <span id="qTotal">0</span></div>
+  </div>
+  <div class="streak-bar" id="streakBar"></div>
+  <div class="quiz-card">
+    <div class="q-prompt" id="qPrompt">IDENTIFY THE CHARACTER</div>
+    <div class="q-char" id="qChar" style="display:none"></div>
+    <div class="q-morse" id="qMorse"></div>
+    <button class="q-play" id="qPlayBtn" onclick="replayQuiz()" style="display:none">▶ REPLAY</button>
+    <div class="opts-grid" id="optsGrid"></div>
+    <div id="qTextWrap" style="display:none;margin-top:8px">
+      <input class="q-text-input" id="qTextInput" placeholder="TYPE ANSWER..." autocomplete="off" spellcheck="false">
+    </div>
+    <div class="q-feedback" id="qFeedback"></div>
+  </div>
+  <div class="q-bottom"><button class="next-btn" onclick="nextQuiz()">NEXT →</button></div>
+</div>
+
+<!-- KEY -->
+<div class="panel" id="panel-key">
+  <div id="keySentenceWrap" style="display:none">
+    <div class="slabel" style="margin-top:0">// TARGET SENTENCE</div>
+    <div class="key-sentence" id="keySentence"></div>
+  </div>
+  <div class="key-display">
+    <div class="key-output">
+      <div class="key-help">CURRENT SYMBOL</div>
+      <div class="key-morse-live" id="keyLive"></div>
+      <div class="key-help" id="keyTiming">&nbsp;</div>
+    </div>
+    <div class="key-output">
+      <div class="key-help">DECODED TEXT</div>
+      <div class="key-decoded" id="keyDecoded">&nbsp;</div>
+    </div>
+  </div>
+  <button class="key-btn" id="keyBtn">HOLD = DASH &nbsp;·&nbsp; TAP = DOT<br><span style="font-size:.68rem;opacity:.5">SPACEBAR OR PRESS BUTTON</span></button>
+  <div class="key-controls">
+    <button class="kctrl" onclick="keyAddSpace()">WORD SPACE</button>
+    <button class="kctrl" onclick="keyClearChar()">CLEAR CHAR</button>
+    <button class="kctrl" onclick="keyClearAll()">CLEAR ALL</button>
+    <button class="kctrl" id="keyPracticeBtn" onclick="toggleKeyPractice()">PRACTICE SENTENCE</button>
+    <div class="speed-row" style="margin-left:auto;gap:8px">
+      <label style="font-size:.7rem;color:var(--dim);font-family:'Share Tech Mono',monospace">UNIT</label>
+      <input type="range" min="40" max="220" value="100" id="keySpeedSlider" oninput="updateKeySpeed(this.value)" step="10" style="width:70px">
+      <span class="speed-val" id="keySpeedVal">100ms</span>
+    </div>
+  </div>
+</div>
+
+<!-- DECODE -->
+<div class="panel" id="panel-decode">
+  <div class="slabel" style="margin-top:0">// DECODE MORSE → TEXT</div>
+  <div class="two-col">
+    <div>
+      <div class="sub-label">INPUT (use . and - or · and — separated by spaces; 3 spaces between words)</div>
+      <textarea id="decodeIn" placeholder="... --- ..." oninput="liveDE()"></textarea>
+    </div>
+    <div>
+      <div class="sub-label">OUTPUT</div>
+      <div class="decode-out" id="decodeOut">SOS</div>
+    </div>
+  </div>
+  <div class="slabel">// ENCODE TEXT → MORSE</div>
+  <div class="two-col">
+    <div>
+      <div class="sub-label">INPUT (plain text)</div>
+      <textarea id="encodeIn" placeholder="HELLO WORLD" oninput="liveDE()"></textarea>
+    </div>
+    <div>
+      <div class="sub-label">OUTPUT</div>
+      <div class="decode-out" id="encodeOut"></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px">
+    <button class="play-btn" style="width:auto;padding:10px 20px" onclick="playEncoded()">▶ TRANSMIT ENCODED</button>
+    <div class="speed-row" style="gap:8px">
+      <label style="font-size:.7rem;color:var(--dim);font-family:'Share Tech Mono',monospace">SPEED</label>
+      <input type="range" min="30" max="180" value="80" id="decSpeedSlider" oninput="updateDecSpeed(this.value)" step="5">
+      <span class="speed-val" id="decSpeedVal">80ms</span>
+    </div>
+  </div>
+</div>
+
+<!-- REF -->
+<div class="panel" id="panel-reference">
+  <div class="slabel" style="margin-top:0">// LETTERS — tap to hear</div>
+  <div class="ref-grid" id="refLetters"></div>
+  <div class="slabel">// NUMBERS</div>
+  <div class="ref-grid" id="refNumbers"></div>
+  <div class="slabel">// PUNCTUATION</div>
+  <div class="ref-grid" id="refPunct"></div>
+  <div class="slabel">// COMMON PROSIGNS</div>
+  <div id="refProsigns"></div>
+</div>
+</div>
+
+<script>
+const MORSE={
+  'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---',
+  'K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-',
+  'U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..',
+  '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....',
+  '6':'-....','7':'--...','8':'---..','9':'----.',
+  '.':'.-.-.-',',':'--..--','?':'..--..','!':'-.-.--','/':'-..-.','(':'-.--.',')':'-.--.-',
+  '&':'.-...',':':'---...',';':'-.-.-.','=':'-...-','+':'.-.-.','-':'-....-','_':'..--.-',
+  '"':'.-..-.','@':'.--.-.','\'':'.----.'
+};
+const PHONETIC={
+  'A':'ALPHA','B':'BRAVO','C':'CHARLIE','D':'DELTA','E':'ECHO','F':'FOXTROT',
+  'G':'GOLF','H':'HOTEL','I':'INDIA','J':'JULIET','K':'KILO','L':'LIMA','M':'MIKE',
+  'N':'NOVEMBER','O':'OSCAR','P':'PAPA','Q':'QUEBEC','R':'ROMEO','S':'SIERRA',
+  'T':'TANGO','U':'UNIFORM','V':'VICTOR','W':'WHISKEY','X':'X-RAY','Y':'YANKEE','Z':'ZULU'
+};
+const PROSIGN_LIST=[
+  ['AR','.-.-. ','End of message'],['SK','...-.- ','End of contact'],
+  ['BT','-...- ','Break / paragraph'],['KN','-.-. ','Go only (specific station)'],
+  ['AS','.-... ','Wait / stand by'],['SOS','...---... ','Distress signal'],
+  ['CQ','-.-.--.-. ','Calling all stations'],['DE','-.. .','From (this is)']
+];
+const SENTENCES=[
+  'CQ CQ DE W1AW','THE QUICK BROWN FOX','HELLO WORLD','SOS MAYDAY',
+  'GOOD MORNING','ALL CLEAR','STAND BY','ROGER THAT','OVER AND OUT',
+  'THE CAT SAT ON THE MAT','SEND HELP NOW','ALPHA BRAVO CHARLIE'
+];
+const WORDS=['THE','AND','FOR','ARE','BUT','NOT','YOU','ALL','CAN','HER','WAS','ONE',
+  'OUR','OUT','DAY','GET','HAD','HIM','HIS','HOW','MAN','NEW','NOW','OLD','SEE',
+  'TWO','WAY','WHO','BOY','DID','ITS','LET','PUT','SAY','TOO','USE','CAT','DOG',
+  'SUN','RUN','FLY','KEY','MAP','LOG','NET','RAY','SKY','TEN','WIN'];
+
+const LETTERS=Object.keys(MORSE).filter(k=>isNaN(k)&&/[A-Z]/.test(k));
+const NUMBERS=Object.keys(MORSE).filter(k=>!isNaN(k));
+const PUNCT=Object.keys(MORSE).filter(k=>isNaN(k)&&!/[A-Z0-9]/.test(k));
+const MORSE_REV={};
+Object.keys(MORSE).forEach(k=>{MORSE_REV[MORSE[k]]=k;});
+
+let selChar='A';
+let dotMs=80,decDotMs=80;
+let audioCtx=null;
+let qMode='m2l',qCorrect=0,qTotal=0,qCurrent='',qAnswered=false;
+let streak=[];
+const STREAK=12;
+let keyDot=100,keyPressStart=null,keyCharTmr=null,keyWordTmr=null;
+let keySymbols='',keyDecoded='',keyPractice=false,keyPracticeSentence='';
+
+// AUDIO
+function actx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function beep(t,dur,freq=660){
+  const c=actx(),o=c.createOscillator(),g=c.createGain();
+  o.connect(g);g.connect(c.destination);
+  o.frequency.value=freq;o.type='sine';
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(.36,t+.005);
+  g.gain.setValueAtTime(.36,t+dur-.005);
+  g.gain.linearRampToValueAtTime(0,t+dur);
+  o.start(t);o.stop(t+dur);
+}
+function playCode(code,speed,onSym,onDone){
+  const c=actx();
+  const dot=speed/1000,dash=dot*3,gap=dot;
+  let t=c.currentTime+.05;
+  code.split('').forEach((s,i)=>{
+    const d=s==='.'?dot:dash;
+    beep(t,d);
+    if(onSym){const dl=(t-c.currentTime)*1000;setTimeout(()=>onSym(i,s),dl);}
+    t+=d+gap;
+  });
+  if(onDone){const dl=(t-c.currentTime)*1000;setTimeout(onDone,dl);}
+}
+function playStr(str,speed){
+  const c=actx();
+  const dot=speed/1000,dash=dot*3,gap=dot,lGap=dot*3,wGap=dot*7;
+  let t=c.currentTime+.05;
+  str.toUpperCase().split('').forEach(ch=>{
+    if(ch===' '){t+=wGap;return;}
+    const code=MORSE[ch];if(!code)return;
+    code.split('').forEach(s=>{const d=s==='.'?dot:dash;beep(t,d);t+=d+gap;});
+    t+=lGap;
+  });
+}
+
+// HTML helpers
+function mHtml(code){
+  return code.split('').map(s=>s==='.'?`<span class="d">•</span>`:`<span class="h">—</span>`).join('');
+}
+function mText(code){return code.split('').map(s=>s==='.'?'·':'—').join('');}
+
+// LEARN
+function buildLearn(){
+  const ag=document.getElementById('alphaGrid'),ng=document.getElementById('numGrid');
+  LETTERS.forEach(ch=>ag.appendChild(makeLC(ch)));
+  NUMBERS.forEach(ch=>ng.appendChild(makeLC(ch)));
+  document.getElementById('phoneticList').innerHTML=
+    LETTERS.map(l=>`<span style="color:var(--accent)">${l}</span> ${PHONETIC[l]||''}`).join(' · ');
+}
+function makeLC(ch){
+  const c=document.createElement('div');c.className='lcard';c.id='lc-'+ch;
+  c.innerHTML=`<span class="lch">${ch}</span><div class="lm">${mHtml(MORSE[ch])}</div>`;
+  c.onclick=()=>{selChar=ch;refreshBig();playSelected();};
+  return c;
+}
+function refreshBig(){
+  document.querySelectorAll('.lcard.sel').forEach(c=>c.classList.remove('sel'));
+  const c=document.getElementById('lc-'+selChar);if(c)c.classList.add('sel');
+  document.getElementById('bigChar').textContent=selChar;
+  document.getElementById('bigMorse').innerHTML=mHtml(MORSE[selChar]);
+  document.getElementById('bigName').textContent=PHONETIC[selChar]||'';
+  const pips=document.getElementById('symPips');
+  pips.innerHTML=MORSE[selChar].split('').map((s,i)=>
+    `<div class="pip${s==='-'?' dash-pip':''}" id="pip-${i}"></div>`).join('');
+}
+function playSelected(){
+  const code=MORSE[selChar];
+  document.getElementById('sigFill').style.width='0%';
+  document.querySelectorAll('.pip').forEach(p=>p.classList.remove('lit'));
+  playCode(code,dotMs,idx=>{
+    const p=document.getElementById('pip-'+idx);if(p)p.classList.add('lit');
+    document.getElementById('sigFill').style.width=((idx+1)/code.length*100)+'%';
+  },()=>setTimeout(()=>document.getElementById('sigFill').style.width='0%',400));
+}
+function updateSpeed(v){dotMs=+v;document.getElementById('speedVal').textContent=v+'ms';}
+function updateDecSpeed(v){decDotMs=+v;document.getElementById('decSpeedVal').textContent=v+'ms';}
+
+// QUIZ
+function setQMode(m,btn){
+  qMode=m;
+  document.querySelectorAll('.qmode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  nextQuiz();
+}
+function nextQuiz(){
+  qAnswered=false;
+  const fb=document.getElementById('qFeedback');fb.textContent='';fb.className='q-feedback';
+  const qChar=document.getElementById('qChar'),qMorse=document.getElementById('qMorse');
+  const qPlay=document.getElementById('qPlayBtn'),qTW=document.getElementById('qTextWrap');
+  const opts=document.getElementById('optsGrid');
+
+  if(qMode==='word'){
+    qCurrent=WORDS[Math.floor(Math.random()*WORDS.length)];
+    document.getElementById('qPrompt').textContent='DECODE THIS WORD';
+    qChar.style.display='none';
+    qMorse.innerHTML=qCurrent.split('').map(c=>mHtml(MORSE[c]||'?')).join('<span style="color:var(--dim);margin:0 5px;font-size:.7em">/</span>');
+    qPlay.style.display='none';opts.style.display='none';qTW.style.display='block';
+    const inp=document.getElementById('qTextInput');inp.value='';inp.disabled=false;
+    setTimeout(()=>inp.focus(),50);
+    inp.onkeydown=e=>{if(e.key==='Enter')checkWordAns();};
+    return;
+  }
+
+  qCurrent=LETTERS[Math.floor(Math.random()*LETTERS.length)];
+  const code=MORSE[qCurrent];
+  qTW.style.display='none';opts.style.display='grid';
+
+  if(qMode==='m2l'){
+    document.getElementById('qPrompt').textContent='IDENTIFY THE CHARACTER';
+    qChar.style.display='none';qMorse.innerHTML=mHtml(code);qPlay.style.display='none';
+    buildOpts('letter');
+  } else if(qMode==='l2m'){
+    document.getElementById('qPrompt').textContent='SELECT THE MORSE CODE';
+    qChar.style.display='block';qChar.textContent=qCurrent;qMorse.innerHTML='';qPlay.style.display='none';
+    buildOpts('morse');
+  } else {
+    document.getElementById('qPrompt').textContent='LISTEN AND IDENTIFY';
+    qChar.style.display='none';qMorse.innerHTML='';qPlay.style.display='inline-block';
+    buildOpts('letter');
+    setTimeout(()=>playCode(code,dotMs),80);
+  }
+}
+function replayQuiz(){playCode(MORSE[qCurrent],dotMs);}
+function buildOpts(type){
+  const opts=document.getElementById('optsGrid');opts.innerHTML='';
+  if(type==='letter'){
+    const wrong=shuffle(LETTERS.filter(l=>l!==qCurrent)).slice(0,3);
+    shuffle([qCurrent,...wrong]).forEach(o=>{
+      const b=document.createElement('button');b.className='opt-btn';b.textContent=o;
+      b.onclick=()=>checkLetterAns(o,b);opts.appendChild(b);
+    });
+  } else {
+    const correct=MORSE[qCurrent];
+    const wrong=shuffle(LETTERS.filter(l=>l!==qCurrent)).slice(0,3).map(l=>MORSE[l]);
+    shuffle([correct,...wrong]).forEach(code=>{
+      const b=document.createElement('button');b.className='opt-btn';
+      b.innerHTML=`<div style="display:flex;justify-content:center;gap:5px;font-size:1.1rem">${mHtml(code)}</div>`;
+      b.dataset.code=code;b.onclick=()=>checkMorseAns(code,b);opts.appendChild(b);
+    });
+  }
+}
+function checkLetterAns(g,btn){
+  if(qAnswered)return;qAnswered=true;qTotal++;
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  if(g===qCurrent){btn.classList.add('correct');fb2('✓ CORRECT','good');qCorrect++;strk(true);playGood();}
+  else{btn.classList.add('wrong');fb2(`✗  IT WAS ${qCurrent}`,'bad');strk(false);playBad();
+    document.querySelectorAll('.opt-btn').forEach(b=>{if(b.textContent===qCurrent)b.classList.add('correct');});}
+  updScore();
+}
+function checkMorseAns(code,btn){
+  if(qAnswered)return;qAnswered=true;qTotal++;
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  const correct=MORSE[qCurrent];
+  if(code===correct){btn.classList.add('correct');fb2('✓ CORRECT','good');qCorrect++;strk(true);playGood();}
+  else{btn.classList.add('wrong');fb2(`✗  ${qCurrent} = ${mText(correct)}`,'bad');strk(false);playBad();
+    document.querySelectorAll('.opt-btn').forEach(b=>{if(b.dataset.code===correct)b.classList.add('correct');});}
+  updScore();
+}
+function checkWordAns(){
+  if(qAnswered)return;
+  const inp=document.getElementById('qTextInput');
+  const g=inp.value.trim().toUpperCase();if(!g)return;
+  qAnswered=true;qTotal++;inp.disabled=true;
+  if(g===qCurrent){fb2('✓ CORRECT','good');qCorrect++;strk(true);playGood();}
+  else{fb2(`✗  ANSWER: ${qCurrent}`,'bad');strk(false);playBad();}
+  updScore();
+}
+function fb2(msg,cls){const e=document.getElementById('qFeedback');e.textContent=msg;e.className='q-feedback '+cls;}
+function updScore(){document.getElementById('qCorrect').textContent=qCorrect;document.getElementById('qTotal').textContent=qTotal;}
+function strk(hit){
+  streak.push(hit);if(streak.length>STREAK)streak.shift();
+  const bar=document.getElementById('streakBar');
+  bar.innerHTML=Array(STREAK).fill(0).map((_,i)=>{
+    const s=streak[i];
+    return`<div class="spip${s===undefined?'':s?' hit':' miss'}"></div>`;
+  }).join('');
+}
+function playGood(){const c=actx(),t=c.currentTime;beep(t,.06,880);beep(t+.08,.1,1100);}
+function playBad(){const c=actx(),t=c.currentTime;beep(t,.18,200);}
+function shuffle(a){return[...a].sort(()=>Math.random()-.5);}
+
+// KEY
+function updateKeySpeed(v){keyDot=+v;document.getElementById('keySpeedVal').textContent=v+'ms';}
+const keyBtn=document.getElementById('keyBtn');
+keyBtn.addEventListener('mousedown',keyDown);
+keyBtn.addEventListener('mouseup',keyUp);
+keyBtn.addEventListener('touchstart',e=>{e.preventDefault();keyDown();},{passive:false});
+keyBtn.addEventListener('touchend',e=>{e.preventDefault();keyUp();},{passive:false});
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&document.getElementById('panel-key').classList.contains('active')){
+    e.preventDefault();if(!e.repeat)keyDown();
+  }
+});
+document.addEventListener('keyup',e=>{
+  if(e.code==='Space'&&document.getElementById('panel-key').classList.contains('active')){
+    e.preventDefault();keyUp();
+  }
+});
+function keyDown(){if(keyPressStart)return;keyPressStart=Date.now();keyBtn.classList.add('pressed');clearTimeout(keyCharTmr);clearTimeout(keyWordTmr);}
+function keyUp(){
+  if(!keyPressStart)return;
+  const dur=Date.now()-keyPressStart;keyPressStart=null;keyBtn.classList.remove('pressed');
+  const sym=dur<keyDot*2?'.':'-';
+  const c=actx(),t=c.currentTime;
+  beep(t,sym==='.'?keyDot/1000:(keyDot*3)/1000);
+  keySymbols+=sym;
+  document.getElementById('keyLive').innerHTML=keySymbols.split('').map(s=>
+    s==='.'?`<span class="d" style="font-size:1.6rem">•</span>`:`<span class="h" style="font-size:1.6rem">—</span>`
+  ).join('');
+  document.getElementById('keyTiming').textContent=dur+'ms → '+(sym==='.'?'DOT':'DASH');
+  clearTimeout(keyCharTmr);
+  keyCharTmr=setTimeout(()=>{
+    const dec=MORSE_REV[keySymbols];
+    keyDecoded+=(dec||'?');
+    if(keyPractice)checkKeyPractice();
+    keySymbols='';
+    document.getElementById('keyLive').innerHTML='';
+    document.getElementById('keyDecoded').textContent=keyDecoded||' ';
+    clearTimeout(keyWordTmr);
+    keyWordTmr=setTimeout(()=>{keyDecoded+=' ';document.getElementById('keyDecoded').textContent=keyDecoded;},keyDot*5);
+  },keyDot*2.5);
+}
+function keyAddSpace(){
+  clearTimeout(keyCharTmr);clearTimeout(keyWordTmr);
+  if(keySymbols){keyDecoded+=(MORSE_REV[keySymbols]||'?');keySymbols='';document.getElementById('keyLive').innerHTML='';}
+  keyDecoded+=' ';document.getElementById('keyDecoded').textContent=keyDecoded;
+}
+function keyClearChar(){clearTimeout(keyCharTmr);clearTimeout(keyWordTmr);keySymbols='';document.getElementById('keyLive').innerHTML='';}
+function keyClearAll(){
+  clearTimeout(keyCharTmr);clearTimeout(keyWordTmr);
+  keySymbols='';keyDecoded='';
+  document.getElementById('keyLive').innerHTML='';
+  document.getElementById('keyDecoded').textContent=' ';
+  if(keyPractice)resetPractice();
+}
+function toggleKeyPractice(){
+  keyPractice=!keyPractice;
+  document.getElementById('keyPracticeBtn').classList.toggle('on',keyPractice);
+  document.getElementById('keyPracticeBtn').textContent=keyPractice?'STOP PRACTICE':'PRACTICE SENTENCE';
+  document.getElementById('keySentenceWrap').style.display=keyPractice?'block':'none';
+  if(keyPractice)resetPractice();
+}
+function resetPractice(){
+  keyPracticeSentence=SENTENCES[Math.floor(Math.random()*SENTENCES.length)];
+  keyDecoded='';keySymbols='';
+  document.getElementById('keyLive').innerHTML='';
+  document.getElementById('keyDecoded').textContent=' ';
+  updatePracticeDisplay();
+}
+function checkKeyPractice(){updatePracticeDisplay();}
+function updatePracticeDisplay(){
+  const s=document.getElementById('keySentence');if(!keyPracticeSentence)return;
+  const entered=keyDecoded.replace(/ /g,'').toUpperCase();
+  const target=keyPracticeSentence.replace(/ /g,'').toUpperCase();
+  let html='';
+  let ei=0;
+  keyPracticeSentence.split('').forEach((ch)=>{
+    if(ch===' '){html+=' ';return;}
+    if(ei<entered.length){
+      const ok=entered[ei]===ch;
+      html+=`<span style="color:${ok?'var(--green)':'var(--red)'}">${ch}</span>`;
+    } else if(ei===entered.length){
+      html+=`<span style="color:var(--accent);text-decoration:underline">${ch}</span>`;
+    } else {
+      html+=`<span style="color:var(--dim)">${ch}</span>`;
+    }
+    ei++;
+  });
+  s.innerHTML=html;
+  if(entered===target)setTimeout(resetPractice,1000);
+}
+
+// DECODE
+function decodeMorse(inp){
+  return inp.trim().split(/   |  {3,}/).map(word=>
+    word.trim().split(' ').map(code=>{
+      const c=code.replace(/[·•]/g,'.').replace(/[—–]/g,'-');
+      return MORSE_REV[c]||'?';
+    }).join('')
+  ).join(' ');
+}
+function encodeMorse(txt){
+  return txt.toUpperCase().split(' ').map(w=>
+    w.split('').map(c=>MORSE[c]?mText(MORSE[c]):'').filter(Boolean).join(' ')
+  ).filter(Boolean).join('   ');
+}
+function liveDE(){
+  const di=document.getElementById('decodeIn').value;
+  const ei=document.getElementById('encodeIn').value;
+  if(di)document.getElementById('decodeOut').textContent=decodeMorse(di);
+  if(ei)document.getElementById('encodeOut').textContent=encodeMorse(ei);
+}
+function playEncoded(){const t=document.getElementById('encodeIn').value;if(t)playStr(t,decDotMs);}
+
+document.getElementById('decodeIn').value='... --- ...';
+document.getElementById('encodeIn').value='HELLO WORLD';
+liveDE();
+
+// REF
+function buildRef(){
+  const rl=document.getElementById('refLetters'),rn=document.getElementById('refNumbers'),rp=document.getElementById('refPunct'),rs=document.getElementById('refProsigns');
+  LETTERS.forEach(ch=>rl.appendChild(makeRefRow(ch)));
+  NUMBERS.forEach(ch=>rn.appendChild(makeRefRow(ch)));
+  PUNCT.forEach(ch=>rp.appendChild(makeRefRow(ch)));
+  const grid=document.createElement('div');grid.className='ref-grid';
+  PROSIGN_LIST.forEach(([k,code,desc])=>{
+    const row=document.createElement('div');row.className='ref-row';
+    row.innerHTML=`<span class="ref-let">${k}</span><div><div class="ref-morse">${code.split('').map(s=>s==='.'?`<span class="d">•</span>`:s==='-'?`<span class="h">—</span>`:'').join('')}</div><div style="font-size:.68rem;color:var(--dim);margin-top:2px;font-family:'Share Tech Mono',monospace">${desc}</div></div>`;
+    grid.appendChild(row);
+  });
+  rs.appendChild(grid);
+}
+function makeRefRow(ch){
+  const row=document.createElement('div');row.className='ref-row';
+  row.innerHTML=`<span class="ref-let">${ch}</span><div class="ref-morse">${mHtml(MORSE[ch])}</div>`;
+  row.onclick=()=>{selChar=ch;playCode(MORSE[ch],dotMs);};
+  return row;
+}
+
+function switchTab(name,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='quiz')nextQuiz();
+}
+
+// INIT
+buildLearn();buildRef();
+refreshBig();
+document.getElementById('streakBar').innerHTML=Array(STREAK).fill('<div class="spip"></div>').join('');
+</script>
+</body>
+</html>
